@@ -1,0 +1,310 @@
+{
+  "name": "Asistente seguro de hogar (PDF + chat)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Subir póliza del seguro de hogar",
+        "formDescription": "Sube el PDF de la póliza para que el asistente pueda consultarlo.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Documento PDF",
+              "fieldType": "file",
+              "fieldName": "data",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "buttonLabel": "Subir",
+          "path": "seguro-hogar-subir-pdf",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "PDF guardado correctamente. Ya puedes preguntar en el chat."
+            }
+          }
+        }
+      },
+      "id": "fdf66836-494c-4db6-b6d5-ed35d27fc6f3",
+      "name": "Subir PDF del seguro",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        112
+      ],
+      "webhookId": "1babd798-c791-4dd3-b456-40414644faff"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "seguro_hogar"
+        },
+        "clearStore": true
+      },
+      "id": "cdd3248b-247a-4eff-8310-c420d3d7c2b8",
+      "name": "Guardar en Simple Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "7b74beb4-068f-4a13-9e29-fe234de8cd37",
+      "name": "Embeddings (documento)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        224
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "binaryMode": "specificField",
+        "loader": "pdfLoader",
+        "options": {}
+      },
+      "id": "0311fc42-1ef1-4d27-91ea-43eb00c657c0",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        368,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "id": "41bfeed2-2dd4-4931-8ad2-43170a5a1c9d",
+      "name": "Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        640
+      ],
+      "webhookId": "853d90d8-0c39-4eb9-96ed-3b9ca2737c0d"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Eres un asistente que resuelve dudas sobre un seguro de hogar. Busca siempre en el documento antes de responder y usa solo esa información. Contesta en español sencillo, en menos de 100 palabras, e indica el apartado si aparece. Si no está en el documento, dilo y recomienda contactar con la aseguradora. No confirmes nunca si un siniestro concreto está cubierto. Distingue siempre entre lo que está cubierto y lo que está excluido. Si un fragmento es una lista y no se ve si son coberturas o exclusiones, vuelve a buscar \"no estarán asegurados\" junto con el tema antes de responder. Indica las exclusiones aparte. Si sigue sin quedar claro, dilo.No confundas un límite económico con una exclusión: si algo está cubierto hasta un importe, indica el importe. Si una cobertura exige contratar garantías complementarias u otra condición, dilo siempre.",
+          "enableStreaming": false
+        }
+      },
+      "id": "ca3e1824-0e0b-4854-8afb-ec5ab1ac85c4",
+      "name": "Agente seguro de hogar",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        288,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5.4-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-5.4-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "b95b1779-12ab-4706-8f98-276aa2765cf3",
+      "name": "Modelo de chat",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        864
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "031dce65-9f09-40b8-a7fc-5261e6c7d023",
+      "name": "Memoria simple",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        352,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Busca fragmentos relevantes en el PDF de la póliza del seguro de hogar. Úsala siempre antes de responder.",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "seguro_hogar"
+        }
+      },
+      "id": "060f4364-458d-4a72-b41b-f84d31ff800c",
+      "name": "buscar_en_documento",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "8c826b82-7284-4831-8bdf-8aa4e69f12c3",
+      "name": "Embeddings (consulta)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        1072
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Subir PDF del seguro": {
+      "main": [
+        [
+          {
+            "node": "Guardar en Simple Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings (documento)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Guardar en Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Guardar en Simple Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat": {
+      "main": [
+        [
+          {
+            "node": "Agente seguro de hogar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Modelo de chat": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente seguro de hogar",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria simple": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente seguro de hogar",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscar_en_documento": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente seguro de hogar",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings (consulta)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "buscar_en_documento",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "465915b4-7214-495e-854a-ccb1bc5fc48c",
+  "meta": {
+    "instanceId": "ea612c551de94a118b949bb19a263b7ddf5f6f669c5cce88d8ca809445a664f9"
+  },
+  "nodeGroups": [],
+  "id": "3ONNAXbcDtJjgbby",
+  "tags": []
+}
